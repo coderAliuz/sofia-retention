@@ -4,6 +4,7 @@ from .models import (
     ActivityEvent,
     Gamification,
     Lesson,
+    LLMUsage,
     Nudge,
     NudgeAction,
     Participant,
@@ -59,7 +60,7 @@ class NudgeActionInline(admin.TabularInline):
 
 @admin.register(Nudge)
 class NudgeAdmin(admin.ModelAdmin):
-    list_display = ("participant", "kind", "status", "cycle", "sent_at")
+    list_display = ("participant", "kind", "status", "source", "cycle", "sent_at")
     list_filter = ("kind", "status")
     list_select_related = ("participant",)
     raw_id_fields = ("participant",)
@@ -71,3 +72,8 @@ class GamificationAdmin(admin.ModelAdmin):
     list_display = ("participant", "points", "streak_days", "last_active_date")
     list_select_related = ("participant",)
     raw_id_fields = ("participant",)
+
+
+@admin.register(LLMUsage)
+class LLMUsageAdmin(admin.ModelAdmin):
+    list_display = ("date", "requests")

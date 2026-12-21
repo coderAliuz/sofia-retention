@@ -65,3 +65,9 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 HOLDOUT_SHARE = env.float("HOLDOUT_SHARE", default=0.15)
 # Synthetic participants keep generating activity on every daily run.
 DEMO_MODE = env.bool("DEMO_MODE", default=False)
+
+# LLM. With an empty key every message is built from a template.
+LLM_PROVIDER = env("LLM_PROVIDER", default="anthropic")
+LLM_API_KEY = env("LLM_API_KEY", default="")
+LLM_MODEL = env("LLM_MODEL", default="")
+LLM_DAILY_LIMIT = env.int("LLM_DAILY_LIMIT", default=100)

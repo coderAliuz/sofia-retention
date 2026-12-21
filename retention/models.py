@@ -151,6 +151,10 @@ class Nudge(models.Model):
         PAUSE_OFFER = "pause_offer", "Предложение паузы"
         MILESTONE = "milestone", "Этап"
 
+    class Source(models.TextChoices):
+        LLM = "llm", "AI"
+        TEMPLATE = "template", "Шаблон"
+
     class Channel(models.TextChoices):
         TELEGRAM = "telegram", "Telegram"
 
@@ -169,6 +173,9 @@ class Nudge(models.Model):
     status = models.CharField("Статус", max_length=10, choices=Status.choices, default=Status.DRAFT)
     cycle = models.DateField("Период подписки (дата продления)")
     milestone = models.CharField("Этап", max_length=100, blank=True)
+    source = models.CharField(
+        "Автор текста", max_length=8, choices=Source.choices, default=Source.TEMPLATE
+    )
     created_at = models.DateTimeField("Создано", default=timezone.now)
     sent_at = models.DateTimeField("Отправлено", null=True, blank=True)
 
@@ -229,3 +236,18 @@ class Gamification(models.Model):
 
     def __str__(self):
         return f"{self.participant}: {self.points}"
+
+
+class LLMUsage(models.Model):
+    """Requests per day, for LLM_DAILY_LIMIT."""
+
+    date = models.DateField("Дата", unique=True)
+    requests = models.PositiveIntegerField("Запросов", default=0)
+
+    class Meta:
+        verbose_name = "расход LLM"
+        verbose_name_plural = "расход LLM"
+        ordering = ["-date"]
+
+    def __str__(self):
+        return f"{self.date}: {self.requests}"

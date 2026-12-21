@@ -49,7 +49,7 @@ def test_winback_may_repeat_in_cycle(participant):
     "model",
     [
         "participant", "activityevent", "subscriptionevent", "lesson",
-        "riskscore", "nudge", "gamification",
+        "riskscore", "nudge", "gamification", "llmusage",
     ],
 )
 def test_admin_pages_open(admin_client, model):

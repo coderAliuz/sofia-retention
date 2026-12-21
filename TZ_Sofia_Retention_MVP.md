@@ -63,7 +63,10 @@ RiskScore
 Nudge
   participant, kind (digest|winback|pause_offer|milestone), text, channel (telegram),
   status (draft|sent|simulated|failed), sent_at, cycle (renewal_date — qaysi obuna davri),
-  milestone (milestone xabari uchun bosqich nomi), created_at
+  milestone (milestone xabari uchun bosqich nomi), source (llm|template), created_at
+
+LLMUsage
+  date, requests (kunlik LLM limiti uchun)
 
 NudgeAction (bitta xabarga bir nechta natija, ustidan yozilmaydi)
   nudge, action (clicked_continue|asked_help|cancel_requested|paused|cancel_confirmed), created_at
