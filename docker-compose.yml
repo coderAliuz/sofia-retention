@@ -15,7 +15,7 @@ services:
 
   web:
     build: .
-    command: sh -c "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
+    command: sh -c "python manage.py migrate && python manage.py ensure_demo_user && python manage.py runserver 0.0.0.0:8000"
     env_file: .env
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-sofia}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-sofia}

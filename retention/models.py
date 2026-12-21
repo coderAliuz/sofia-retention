@@ -251,3 +251,26 @@ class LLMUsage(models.Model):
 
     def __str__(self):
         return f"{self.date}: {self.requests}"
+
+
+class RunLog(models.Model):
+    """One daily calculation; at most one can be running."""
+
+    started_at = models.DateTimeField("Начат", default=timezone.now)
+    finished_at = models.DateTimeField("Закончен", null=True, blank=True)
+    running = models.BooleanField("Выполняется", default=True)
+    ok = models.BooleanField("Успешно", default=False)
+    summary = models.TextField("Итог", blank=True)
+
+    class Meta:
+        verbose_name = "расчёт"
+        verbose_name_plural = "расчёты"
+        ordering = ["-started_at", "-pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["running"], condition=models.Q(running=True), name="one_running_run"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.started_at:%d.%m %H:%M}"

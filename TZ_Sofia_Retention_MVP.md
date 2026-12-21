@@ -68,6 +68,9 @@ Nudge
 LLMUsage
   date, requests (kunlik LLM limiti uchun)
 
+RunLog
+  started_at, finished_at, running, ok, summary (bir vaqtda faqat bitta hisoblash)
+
 NudgeAction (bitta xabarga bir nechta natija, ustidan yozilmaydi)
   nudge, action (clicked_continue|asked_help|cancel_requested|paused|cancel_confirmed), created_at
 

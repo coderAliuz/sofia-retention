@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% if last_run.running %}<meta http-equiv="refresh" content="5">{% endif %}
+  <title>{% block title %}Обзор{% endblock %} · Sofia Retention</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+<body class="bg-slate-50 text-slate-900">
+  {% if user.is_authenticated %}
+  <header class="border-b border-slate-200 bg-white">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-4 py-3">
+      <span class="font-semibold">Sofia Retention</span>
+      <nav class="flex gap-3 text-sm">
+        {% with page=request.resolver_match.url_name %}
+        <a href="{% url 'overview' %}" class="{% if page == 'overview' %}font-semibold underline{% endif %}">Обзор</a>
+        <a href="{% url 'risk' %}" class="{% if page == 'risk' or page == 'participant' %}font-semibold underline{% endif %}">Риск</a>
+        <a href="{% url 'effectiveness' %}" class="{% if page == 'effectiveness' %}font-semibold underline{% endif %}">Эффективность</a>
+        {% endwith %}
+      </nav>
+      <form method="post" action="{% url 'run' %}" class="ml-auto">
+        {% csrf_token %}
+        <button class="rounded bg-slate-900 px-3 py-1.5 text-sm text-white disabled:opacity-50" {% if last_run.running %}disabled{% endif %}>
+          {% if last_run.running %}Идёт расчёт…{% else %}Запустить расчёт{% endif %}
+        </button>
+      </form>
+      <form method="post" action="{% url 'logout' %}">
+        {% csrf_token %}<button class="text-sm text-slate-500">Выйти</button>
+      </form>
+    </div>
+  </header>
+  {% endif %}
+  <main class="mx-auto max-w-6xl space-y-6 px-4 py-6">
+    {% for message in messages %}
+      <p class="rounded border border-slate-300 bg-white px-4 py-2 text-sm">{{ message }}</p>
+    {% endfor %}
+    {% block content %}{% endblock %}
+    {% if last_run and not last_run.running %}
+      <p class="text-xs text-slate-500">Последний расчёт {{ last_run.finished_at|date:"d.m H:i" }}: {{ last_run.summary }}</p>
+    {% endif %}
+  </main>
+</body>
+</html>

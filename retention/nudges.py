@@ -155,3 +155,30 @@ def pause_offer(participant, writer=None):
             return found
         nudge.save()
     return nudge
+
+
+def create_manual(participant, writer=None):
+    """The dashboard button: (draft, "") or (None, reason it is not allowed)."""
+    today = local_date(timezone.now())
+    with transaction.atomic():
+        participant = _locked(participant)
+        if participant.status != Participant.Status.ACTIVE:
+            return None, "Участник не активен, сообщения не отправляются"
+        if participant.is_holdout:
+            return None, "Участник в контрольной группе, сообщения не отправляются"
+        own = participant.nudges.all()
+        if draft := own.filter(status=Nudge.Status.DRAFT).exclude(kind=Kind.PAUSE_OFFER).first():
+            return draft, ""
+        days_left = (participant.renewal_date - today).days
+        digest_done = own.filter(kind=Kind.DIGEST, cycle=participant.renewal_date).exists()
+        kind = Kind.DIGEST if 0 <= days_left <= DIGEST_DAYS_BEFORE and not digest_done else Kind.WINBACK
+        since = day_start(today - datetime.timedelta(days=WINBACK_EVERY_DAYS - 1))
+        if kind == Kind.WINBACK and own.filter(kind=kind, created_at__gte=since).exists():
+            return None, "Сообщение о возвращении уже создавалось за последние 7 дней"
+    nudge = compose(kind, participant, today, writer or Writer())
+    with transaction.atomic():
+        _locked(participant)
+        if draft := participant.nudges.filter(status=Nudge.Status.DRAFT, kind=kind).first():
+            return draft, ""
+        nudge.save()
+    return nudge, ""

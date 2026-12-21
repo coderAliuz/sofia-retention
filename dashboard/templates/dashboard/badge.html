@@ -1,0 +1,4 @@
+<span class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 px-2 py-0.5 text-xs">
+  <span class="h-2 w-2 rounded-full {% if risk.level == 'high' %}bg-[#d03b3b]{% elif risk.level == 'medium' %}bg-[#fab219]{% else %}bg-[#0ca30c]{% endif %}"></span>
+  {{ risk.get_level_display }} · {{ risk.score }}
+</span>

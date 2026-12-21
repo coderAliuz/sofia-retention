@@ -29,7 +29,7 @@ To'liq texnik topshiriq quyida. Talablar bo'yicha yagona manba shu fayl:
 ## Buyruqlar
 
 ```powershell
-docker compose up -d --build                       # migratsiya bilan ishga tushadi, http://127.0.0.1:8010/admin/
+docker compose up -d --build                       # migratsiya bilan ishga tushadi, http://127.0.0.1:8010/ (login: .env dagi DEMO_USER)
 docker compose run --rm web pytest
 docker compose run --rm web python manage.py makemigrations
 docker compose run --rm web python manage.py createsuperuser

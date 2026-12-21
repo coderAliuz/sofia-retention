@@ -1,0 +1,45 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Риск{% endblock %}
+{% block content %}
+<nav class="flex gap-2 text-sm">
+  <a href="{% url 'risk' %}" class="rounded-full border px-3 py-1 {% if not level %}bg-slate-900 text-white{% else %}bg-white{% endif %}">Все</a>
+  {% for value, label in levels %}
+  <a href="?level={{ value }}" class="rounded-full border px-3 py-1 {% if level == value %}bg-slate-900 text-white{% else %}bg-white{% endif %}">{{ label }}</a>
+  {% endfor %}
+  <span class="ml-auto self-center text-slate-500">Найдено: {{ page.paginator.count }}</span>
+</nav>
+<div class="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+  <table class="w-full text-sm">
+    <thead class="border-b border-slate-200 text-left text-slate-500">
+      <tr><th class="p-3">Имя</th><th class="p-3">Тариф</th><th class="p-3">Месяц</th><th class="p-3">Балл</th><th class="p-3">Причины</th><th class="p-3">Дней до продления</th><th class="p-3"></th></tr>
+    </thead>
+    <tbody>
+      {% for score in page %}
+      <tr class="border-b border-slate-100 align-top">
+        <td class="p-3"><a class="underline" href="{% url 'participant' score.participant.pk %}">{{ score.participant.name }}</a>
+          {% if score.participant.is_holdout %}<span class="block text-xs text-slate-500">контрольная группа</span>{% endif %}</td>
+        <td class="p-3">{{ score.participant.get_tariff_display }}</td>
+        <td class="p-3">{{ score.participant.subscription_month }}</td>
+        <td class="p-3">{% include "dashboard/badge.html" with risk=score %}</td>
+        <td class="p-3"><div class="flex flex-wrap gap-1">{% for reason in score.reasons %}<span class="rounded bg-slate-100 px-2 py-0.5 text-xs">{{ reason.text_ru }}</span>{% endfor %}</div></td>
+        <td class="p-3">{{ score.days_left }}</td>
+        <td class="p-3">
+          {% if not score.participant.is_holdout %}
+          <form method="post" action="{% url 'generate' score.participant.pk %}">{% csrf_token %}
+            <button class="whitespace-nowrap rounded border border-slate-300 px-2 py-1 text-xs">Сгенерировать сообщение</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7" class="p-6 text-center text-slate-500">Нет данных. Запустите расчёт.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="flex gap-4 text-sm">
+  {% if page.has_previous %}<a class="underline" href="?level={{ level }}&page={{ page.previous_page_number }}">Назад</a>{% endif %}
+  <span>Страница {{ page.number }} из {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a class="underline" href="?level={{ level }}&page={{ page.next_page_number }}">Вперёд</a>{% endif %}
+</p>
+{% endblock %}

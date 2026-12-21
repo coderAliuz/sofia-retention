@@ -186,3 +186,9 @@ def test_anthropic_provider(model, stop_reason, has_fallbacks):
             provider.complete("s", "p")
     assert seen["model"] == (model or "claude-opus-5-5")
     assert ("fallbacks" in seen) is has_fallbacks
+
+
+def test_digest_template_does_not_praise_an_empty_month():
+    make(renewal_in=3)
+    (nudge,) = nudges.generate_due()
+    assert "— 0" not in nudge.text and "пауза" in nudge.text

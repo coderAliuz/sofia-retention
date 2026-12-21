@@ -20,6 +20,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "rest_framework",
     "retention",
+    "dashboard",
 ]
 
 MIDDLEWARE = [
@@ -45,6 +46,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "dashboard.context.last_run",
             ],
         },
     },
@@ -71,3 +73,13 @@ LLM_PROVIDER = env("LLM_PROVIDER", default="anthropic")
 LLM_API_KEY = env("LLM_API_KEY", default="")
 LLM_MODEL = env("LLM_MODEL", default="")
 LLM_DAILY_LIMIT = env.int("LLM_DAILY_LIMIT", default=100)
+
+# Dashboard and delivery
+LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "overview"
+DEMO_USER = env("DEMO_USER", default="")
+DEMO_PASSWORD = env("DEMO_PASSWORD", default="")
+TELEGRAM_BOT_TOKEN = env("TELEGRAM_BOT_TOKEN", default="")
+AUTO_SEND = env.bool("AUTO_SEND", default=False)
+# Assumed share of each risk level that will not renew; used for the churn estimate.
+CHURN_WEIGHTS = {"high": 0.6, "medium": 0.25, "low": 0.08}

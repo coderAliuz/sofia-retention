@@ -1,0 +1,13 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Вход{% endblock %}
+{% block content %}
+<form method="post" class="mx-auto mt-16 max-w-xs space-y-3 rounded-lg border border-slate-200 bg-white p-6">
+  {% csrf_token %}
+  <h1 class="text-lg font-semibold">Sofia Retention</h1>
+  {% if form.errors %}<p class="text-sm text-red-700">Неверный логин или пароль</p>{% endif %}
+  <input name="username" placeholder="Логин" autocomplete="username" required class="w-full rounded border border-slate-300 px-3 py-2">
+  <input name="password" type="password" placeholder="Пароль" autocomplete="current-password" required class="w-full rounded border border-slate-300 px-3 py-2">
+  <input type="hidden" name="next" value="{{ next }}">
+  <button class="w-full rounded bg-slate-900 py-2 text-white">Войти</button>
+</form>
+{% endblock %}

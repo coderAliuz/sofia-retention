@@ -1,0 +1,72 @@
+{% extends "dashboard/base.html" %}
+{% block content %}
+<section class="grid grid-cols-2 gap-3 md:grid-cols-5">
+  <div class="rounded-lg border border-slate-200 bg-white p-4">
+    <p class="text-sm text-slate-500">Активные участники</p><p class="text-3xl font-semibold">{{ data.active }}</p>
+  </div>
+  <a href="{% url 'risk' %}?level=high" class="rounded-lg border border-slate-200 bg-white p-4">
+    <p class="text-sm text-slate-500">Высокий риск</p><p class="text-3xl font-semibold">{{ data.high }}</p>
+  </a>
+  <a href="{% url 'risk' %}?level=medium" class="rounded-lg border border-slate-200 bg-white p-4">
+    <p class="text-sm text-slate-500">Средний риск</p><p class="text-3xl font-semibold">{{ data.medium }}</p>
+  </a>
+  <div class="rounded-lg border border-slate-200 bg-white p-4">
+    <p class="text-sm text-slate-500">Продления за 7 дней</p><p class="text-3xl font-semibold">{{ data.renewals }}</p>
+  </div>
+  <div class="rounded-lg border border-slate-200 bg-white p-4">
+    <p class="text-sm text-slate-500">Прогноз оттока (оценка)</p><p class="text-3xl font-semibold">{{ data.churn }}%</p>
+  </div>
+</section>
+<section class="grid gap-3 md:grid-cols-3">
+  <div class="rounded-lg border border-slate-200 bg-white p-4">
+    <h2 class="mb-3 font-medium">Участники по уровню риска</h2>
+    <div class="h-64"><canvas id="levels" aria-label="Участники по уровню риска"></canvas></div>
+  </div>
+  <div class="rounded-lg border border-slate-200 bg-white p-4 md:col-span-2">
+    <h2 class="mb-3 font-medium">Активных участников в день, последние 30 дней</h2>
+    <div class="h-64"><canvas id="activity" aria-label="Активных участников в день"></canvas></div>
+  </div>
+</section>
+<details class="rounded-lg border border-slate-200 bg-white p-4 text-sm">
+  <summary>Данные графиков таблицей</summary>
+  <p class="mt-2">Высокий: {{ data.high }}, средний: {{ data.medium }}, низкий: {{ data.low }}</p>
+  <table class="mt-2"><tr><th class="pr-6 text-left">День</th><th class="text-left">Активных</th></tr>
+    {% for row in data.activity %}<tr><td class="pr-6">{{ row.day }}</td><td>{{ row.people }}</td></tr>{% endfor %}
+  </table>
+</details>
+{{ chart|json_script:"chart-data" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script>
+  const data = JSON.parse(document.getElementById("chart-data").textContent);
+  const grid = { color: "#e2e8f0" };
+  const base = { maintainAspectRatio: false, plugins: { legend: { display: false } } };
+  const valueLabels = {
+    id: "valueLabels",
+    afterDatasetsDraw(chart) {
+      const { ctx } = chart;
+      ctx.save();
+      ctx.fillStyle = "#0f172a";
+      ctx.textAlign = "center";
+      chart.getDatasetMeta(0).data.forEach((bar, i) => ctx.fillText(data.levels[i], bar.x, bar.y - 6));
+      ctx.restore();
+    },
+  };
+  new Chart(document.getElementById("levels"), {
+    type: "bar",
+    data: {
+      labels: ["Высокий", "Средний", "Низкий"],
+      datasets: [{ label: "Участников", data: data.levels, backgroundColor: ["#d03b3b", "#fab219", "#0ca30c"], borderRadius: 4, maxBarThickness: 48 }],
+    },
+    options: { ...base, scales: { x: { grid: { display: false } }, y: { grid, grace: "10%", beginAtZero: true } } },
+    plugins: [valueLabels],
+  });
+  new Chart(document.getElementById("activity"), {
+    type: "line",
+    data: {
+      labels: data.activity.map((row) => row.day),
+      datasets: [{ label: "Активных", data: data.activity.map((row) => row.people), borderColor: "#2a78d6", borderWidth: 2, pointRadius: 0, pointHoverRadius: 4 }],
+    },
+    options: { ...base, interaction: { mode: "index", intersect: false }, scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } }, y: { grid, beginAtZero: true } } },
+  });
+</script>
+{% endblock %}
