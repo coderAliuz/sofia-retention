@@ -7,6 +7,7 @@ from django.utils import timezone
 
 from . import nudges, sending, services
 from .demo import PREFIX
+from .llm import Writer
 from .models import (
     ActivityEvent,
     Gamification,
@@ -14,6 +15,7 @@ from .models import (
     Nudge,
     NudgeAction,
     Participant,
+    RiskScore,
     SubscriptionEvent,
 )
 
@@ -22,6 +24,15 @@ Action = NudgeAction.Action
 PERSONA_PREFIX = f"{PREFIX}persona"
 PAUSE_DAYS = 14
 BAR_WIDTH = 12
+Kind = Nudge.Kind
+# The message a persona gets right after being chosen, by its risk level.
+KIND_BY_LEVEL = {
+    RiskScore.Level.HIGH: Kind.WINBACK,
+    RiskScore.Level.MEDIUM: Kind.DIGEST,
+    RiskScore.Level.LOW: Kind.MILESTONE,
+}
+# /demo order: the pause offer goes last because its buttons change the subscription.
+DEMO_KINDS = [Kind.DIGEST, Kind.MILESTONE, Kind.WINBACK, Kind.PAUSE_OFFER]
 
 NEED_START = "Чтобы начать, отправьте /start и выберите персонажа."
 STALE = "Это предложение уже не действует."
@@ -31,6 +42,8 @@ STALE = "Это предложение уже не действует."
 class Reply:
     text: str
     keyboard: dict | None = None
+    nudge_id: int | None = None  # to be marked as sent once delivered
+    bound: bool = False  # a persona was just chosen
 
 
 def _personas():
@@ -68,8 +81,66 @@ def choose(telegram_id, pk):
     services.recalculate(Participant.objects.filter(pk=persona.pk))
     return Reply(
         f"Теперь вы — «{persona.name}». Сообщения из дашборда будут приходить сюда.\n"
-        "/progress — ваш прогресс."
+        "/progress — ваш прогресс, /demo — все виды сообщений.",
+        bound=True,
     )
+
+
+def _bound_persona(telegram_id):
+    return _personas().filter(telegram_id=telegram_id).first()
+
+
+def auto_kind(telegram_id):
+    """The kind of message that fits the persona's current risk level, or None."""
+    persona = _bound_persona(telegram_id)
+    if persona is None or persona.status != Status.ACTIVE:
+        return None
+    score = persona.risk_scores.order_by("-computed_at").first()
+    return KIND_BY_LEVEL[score.level] if score else None
+
+
+def demo_refusal(telegram_id):
+    """Why /demo cannot run now, or None."""
+    persona = _bound_persona(telegram_id)
+    if persona is None:
+        return Reply(NEED_START)
+    if persona.status != Status.ACTIVE:
+        return Reply("Подписка персонажа приостановлена или отменена. Нажмите /start и выберите заново.")
+    return None
+
+
+def persona_message(telegram_id, kind, writer=None):
+    """A message of this kind for the bound persona, ignoring the repeat rules (demo only).
+
+    An existing one is reused; a template text is rewritten if the LLM is available now.
+    """
+    persona = _bound_persona(telegram_id)
+    if persona is None or persona.status != Status.ACTIVE:
+        return None
+    existing = persona.nudges.filter(kind=kind)
+    if kind == Kind.MILESTONE:
+        milestone, _ = nudges.next_milestone(persona)
+        if not milestone:
+            return None
+        existing = existing.filter(milestone=milestone)
+    else:
+        existing = existing.filter(cycle=persona.renewal_date)
+    nudge = existing.first()
+    if nudge is None or nudge.source == Nudge.Source.TEMPLATE:
+        today = services.local_date(timezone.now())
+        fresh = nudges.compose(kind, persona, today, writer or Writer())
+        if nudge is None:
+            fresh.save()
+            nudge = fresh
+        elif fresh.source == Nudge.Source.LLM:
+            nudge.text, nudge.source = fresh.text, fresh.source
+            nudge.save(update_fields=["text", "source"])
+    nudge.participant = persona
+    return Reply(nudge.text, sending.keyboard(nudge), nudge_id=nudge.pk)
+
+
+def mark_sent(nudge_id):
+    Nudge.objects.filter(pk=nudge_id).update(status=Nudge.Status.SENT, sent_at=timezone.now())
 
 
 def progress(telegram_id):

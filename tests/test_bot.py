@@ -7,7 +7,7 @@ from asgiref.sync import sync_to_async
 from django.db import connections
 from django.utils import timezone
 
-from retention import botflow, demo, services
+from retention import botflow, demo, llm, services
 from retention.models import Nudge, NudgeAction, Participant, SubscriptionEvent
 
 pytestmark = pytest.mark.django_db
@@ -157,3 +157,68 @@ def test_session_uses_ipv4():
     from bot.network import make_session
 
     assert make_session()._connector_init["family"] == socket.AF_INET
+
+
+@pytest.mark.parametrize("who, kind", [("high", "winback"), ("medium", "digest"), ("low", "milestone")])
+def test_message_fits_the_risk_level(who, kind):
+    botflow.choose(ME, persona(who).pk)
+    assert botflow.auto_kind(ME) == kind
+    reply = botflow.persona_message(ME, kind)
+    assert len(reply.keyboard["inline_keyboard"]) == 3
+    assert Nudge.objects.get(pk=reply.nudge_id).kind == kind
+
+
+def test_persona_message_is_reused_and_rewritten_by_the_llm():
+    botflow.choose(ME, persona().pk)
+    first = botflow.persona_message(ME, "digest")
+
+    class Provider:
+        def complete(self, system, prompt):
+            return "Текст от AI"
+
+    second = botflow.persona_message(ME, "digest", llm.Writer(Provider()))
+    assert second.nudge_id == first.nudge_id and second.text == "Текст от AI"
+    assert botflow.persona_message(ME, "digest").text == "Текст от AI"
+
+
+def test_no_demo_without_an_active_persona():
+    assert botflow.demo_refusal(ME).text == botflow.NEED_START
+    botflow.choose(ME, persona().pk)
+    assert botflow.demo_refusal(ME) is None
+    Participant.objects.filter(telegram_id=ME).update(status="churned")
+    assert botflow.demo_refusal(ME) and botflow.persona_message(ME, "winback") is None
+
+
+@pytest.mark.django_db(transaction=True)
+def test_choosing_and_demo_send_messages(monkeypatch):
+    from bot import handlers
+
+    monkeypatch.setattr(handlers, "AUTO_DELAY_SECONDS", 0)
+    monkeypatch.setattr(handlers, "DEMO_DELAY_SECONDS", 0)
+    sent = []
+
+    async def answer(text, reply_markup=None):
+        sent.append((text, reply_markup))
+
+    async def acknowledge():
+        pass
+
+    user = SimpleNamespace(id=ME)
+    message = SimpleNamespace(answer=answer, from_user=user)
+    anna = persona().pk
+    callback = SimpleNamespace(
+        answer=acknowledge, message=message, from_user=user, data=f"p:{anna}"
+    )
+
+    async def scenario():
+        await handlers.on_persona(callback)
+        chosen = len(sent)
+        await handlers.on_demo(message)
+        await sync_to_async(connections.close_all)()
+        return chosen
+
+    assert asyncio.run(scenario()) == 2  # confirmation and the winback
+    assert len(sent) == 2 + len(botflow.DEMO_KINDS)
+    assert all(markup for _, markup in sent[1:])
+    kinds = set(Nudge.objects.filter(participant_id=anna, status="sent").values_list("kind", flat=True))
+    assert kinds == {"digest", "milestone", "winback", "pause_offer"}

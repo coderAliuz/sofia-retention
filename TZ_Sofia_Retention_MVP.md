@@ -143,6 +143,8 @@ LLM javob bermasa, shablon matn yuboriladi (fallback). Xabarlar dashboardda **ol
 ## 7. Telegram-bot (aiogram 3)
 
 - `/start` — demo rejimda tayyor personajlardan birini tanlash (masalan «Анна — высокий риск»). Bu Telegram ID'ni Participant'ga bog'laydi.
+- Personaj tanlangandan 2 soniya o'tib xavf darajasiga mos xabar avtomatik yuboriladi: high → winback, medium → digest, low → milestone.
+- `/demo` — tanlangan personajga 4 turdagi xabarni ketma-ket ko'rsatadi. Bu ikki holatda takrorlanmaslik qoidalari qo'llanmaydi (faqat demo-personajlar).
 - Xabarlar tagidagi tugmalar: «Продолжить обучение», «Нужна помощь», «Хочу отменить подписку». Oxirgisi pause_offer'ni ishga tushiradi.
 - `/progress` — ballar, streak, keyingi bosqich va progress-bar (matn ko'rinishida).
 - Har bir tugma bosilishi `NudgeAction` ga yoziladi.

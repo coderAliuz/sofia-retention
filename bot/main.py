@@ -20,6 +20,7 @@ async def run(token):
         [
             BotCommand(command="start", description="Выбрать персонажа"),
             BotCommand(command="progress", description="Мой прогресс"),
+            BotCommand(command="demo", description="Все виды сообщений"),
         ]
     )
     await dispatcher.start_polling(bot)
