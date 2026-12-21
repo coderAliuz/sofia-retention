@@ -182,6 +182,11 @@ def test_demo_button_logs_in(client, settings):
     assert client.get(reverse("overview")).status_code == 200
 
 
+def test_logout_returns_to_login_page(viewer):
+    response = viewer.post(reverse("logout"))
+    assert response.status_code == 302 and response.url == reverse("login")
+
+
 @pytest.mark.parametrize("demo_mode, is_staff", [(False, False), (True, True)])
 def test_demo_button_is_refused(client, settings, demo_mode, is_staff):
     settings.DEMO_MODE, settings.DEMO_USER = demo_mode, "demo"

@@ -13,5 +13,5 @@ urlpatterns = [
     path("run/", views.run, name="run"),
     path("login/", views.LoginView.as_view(), name="login"),
     path("login/demo/", views.demo_login, name="demo_login"),
-    path("logout/", auth_views.LogoutView.as_view(), name="logout"),
+    path("logout/", auth_views.LogoutView.as_view(next_page="login"), name="logout"),
 ]
