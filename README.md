@@ -1,154 +1,40 @@
-# Sofia Retention (MVP)
+# Sofia Retention — AI-удержание подписчиков
 
-Сервис, который помогает удерживать участников подписки Sofia AI.
-Работает на синтетических данных: настоящие персональные данные не используются.
+> Тестовое задание для SOFIA AI · MVP · данные демо синтетические
 
-## Проблема
+**Задача:** отписка от подписки сейчас ~25% в месяц. Цель — снизить её до 15–20%.
+**Решение:** сервис, который заранее видит, кто собирается уйти, объясняет причину и вовремя отправляет человеку персональное AI-сообщение в Telegram.
 
-Из месячной подписки уходит около 25% участников. Цель — 15–20%.
-Кураторство и проверка заданий уже автоматизированы, поэтому сервис занимается только удержанием.
-
-## Решение
-
-1. **Оценка риска ухода** по активности, с понятными причинами («Не заходил 9 дней»). Только правила, без ML.
-2. **Личные сообщения в Telegram**: дайджест перед продлением, возвращение, приближение этапа. При отмене вместо неё предлагается пауза на 2 недели.
-3. **Дашборд** для команды: кто в зоне риска, почему и какие сообщения сработали.
-4. **Геймификация**: баллы, дни подряд, этапы, прогресс по урокам.
-5. **Контрольная группа** (15%): ей не пишут, чтобы эффект можно было измерить на реальных данных.
-
-## Архитектура
-
-```
-Sofia ──HTTP API──► web (Django + DRF) ──► PostgreSQL ◄── bot (aiogram, polling)
-                     │  дашборд                                  │
-                     └─ run_daily (кнопка или systemd timer)     └─► Telegram
-                             └─► LLM (Anthropic, OpenAI или Gemini), при ошибке — шаблон
-```
-
-| Каталог | Что внутри |
+| | |
 |---|---|
-| `retention/` | модели, `scoring.py`, `prompts.py`, `llm.py`, правила сообщений, API |
-| `dashboard/` | страницы и шаблоны |
-| `bot/` | Telegram-бот |
-| `deploy/` | Nginx и systemd |
+| 🤖 Бот | [@sofiaai_retention_bot](https://t.me/sofiaai_retention_bot) — нажмите `/start` и выберите персонажа |
+| 📊 Дашборд | [sofia.registo.uz](https://sofia.registo.uz) — кнопка «Демо» на странице входа, пароль не нужен |
 
-### Оценка риска
+**Как посмотреть за 2 минуты:**
+1. Отправьте боту `/start` и выберите «Анна — высокий риск». Через пару секунд придёт сообщение с кнопками.
+2. Нажмите «Хочу отменить подписку» — бот предложит паузу вместо отмены.
+3. Отправьте `/demo` (все 4 вида сообщений) и `/progress` (баллы и прогресс). После паузы сначала выберите персонажа заново через `/start`.
+4. Откройте дашборд → «Эффективность»: там видны ваши нажатия.
 
-| Сигнал | Баллы |
-|---|---|
-| Не было активности больше 7 дней | +25 |
-| Больше 14 дней (дополнительно) | +40 |
-| Активность за 7 дней упала больше чем на 50% | +20 |
-| Отставание от программы | +15 |
-| Нет заданий 2 недели (тариф «Профессия») | +10 |
-| Не открывал AI-отчёт | +10 |
-| До продления меньше 7 дней | +10 |
-| Первый месяц подписки | +10 |
+---
 
-0–34 — низкий, 35–64 — средний, от 65 — высокий. Максимум 100.
+## Почему именно удержание
 
-## Интеграция: как подключить к Sofia
+- Удержание напрямую влияет на выручку без новых продаж: при 1000+ участников каждые 5% удержания — это ~50 человек, которые продолжают платить каждый месяц.
+- Главная «награда» — личный сайт — приходит только на 3-й месяц, и часть людей уходит раньше, чем до неё дойдёт.
+- Перед продлением человек не видит, чего он уже добился, поэтому платит «за обещание», а не за результат.
+- Команда узнаёт об уходе слишком поздно — когда человек уже отписался.
+- Отмена работает по принципу «всё или ничего»: мягкой альтернативы (паузы) нет.
 
-Все запросы идут с заголовком `Authorization: Bearer <INGEST_TOKEN>`.
+## Что делает MVP
 
-1. Один раз передать участников (`POST /api/participants/`).
-2. Настроить в Sofia вебхуки: действия участников → `/api/events/`, продления и отмены → `/api/subscription-events/`.
-3. Для реальных участников передать `telegram_id`. Участник должен сначала сам написать боту: иначе Telegram не даст отправить ему сообщение.
-
-```bash
-export URL=http://127.0.0.1:8010
-export TOKEN=значение_INGEST_TOKEN
-
-# Создать или обновить участника (по external_id)
-curl -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  $URL/api/participants/ \
-  -d '{"external_id":"sofia-1001","name":"Test","tariff":"profession","renewal_date":"2027-01-20"}'
-
-# События, по одному или пачкой до 500. Повторный event_id игнорируется
-curl -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  $URL/api/events/ \
-  -d '{"events":[{"event_id":"evt-1","external_id":"sofia-1001","type":"login"},
-       {"event_id":"evt-2","external_id":"sofia-1001","type":"lesson_completed","meta":{"lesson":1}}]}'
-
-# Продление, отмена, пауза: renewed | cancelled | paused | resumed
-curl -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  $URL/api/subscription-events/ \
-  -d '{"event_id":"sub-1","external_id":"sofia-1001","type":"renewed"}'
-
-# Текущий риск и причины
-curl -H "Authorization: Bearer $TOKEN" $URL/api/participants/sofia-1001/risk/
-```
-
-Типы событий: `login`, `lesson_completed` (нужен `meta.lesson`), `homework_submitted`, `chat_message`,
-`report_opened`, `ai_assistant_used`, `client_test_created`. Оценка пересчитывается сразу после приёма.
-
-Для тарифов нужна программа уроков (модель `Lesson`). Сейчас её создаёт `seed_demo`,
-для реальной программы уроки заполняются в `/admin/`.
-
-## Запуск
-
-Нужен только Docker.
-
-```bash
-cp .env.example .env          # заполните SECRET_KEY, пароли и токены
-docker compose up -d --build
-docker compose exec web python manage.py seed_demo    # 300 участников, 60 дней
-docker compose exec web python manage.py run_daily    # риск и черновики сообщений
-docker compose run --rm web pytest
-```
-
-Дашборд: http://127.0.0.1:8010, логин и пароль — `DEMO_USER` и `DEMO_PASSWORD` из `.env`.
-
-| Переменная | Назначение |
-|---|---|
-| `TELEGRAM_BOT_TOKEN` | токен от @BotFather; без него бот не запускается |
-| `LLM_PROVIDER`, `LLM_API_KEY`, `LLM_MODEL` | без ключа все тексты берутся из шаблонов |
-| `LLM_DAILY_LIMIT` | максимум запросов к LLM в день (100) |
-| `AUTO_SEND` | `true` — отправлять без проверки сотрудником |
-| `DEMO_MODE` | синтетические участники продолжают «жить» при каждом расчёте |
-
-После изменения `.env`: `docker compose up -d`.
-
-## Демо в Telegram
-
-1. Отправьте боту `/start` и выберите персонажа, например «Анна — высокий риск».
-   Через 2 секунды придёт сообщение под его уровень риска: высокий — возвращение, средний — дайджест, низкий — этап.
-   `/demo` покажет все 4 вида сообщений подряд.
-2. В дашборде откройте этого участника, нажмите «Сгенерировать сообщение», затем «Отправить».
-3. Нажмите кнопку под сообщением в Telegram. «Хочу отменить подписку» предложит паузу.
-4. `/progress` покажет баллы и прогресс. Реакции видны на странице «Эффективность».
-
-Персонажа может занять любой, кто написал боту: это демо, а не способ авторизации.
-`seed_demo` пересоздаёт персонажей, после него снова отправьте `/start`.
-
-## Деплой (VPS)
-
-Сервер за Cloudflare, TLS — Cloudflare Origin Certificate для `*.registo.uz`.
-
-```bash
-# с рабочей машины: передать текущий коммит на сервер
-git archive HEAD | ssh <сервер> "mkdir -p /opt/sofia-retention && tar -x -C /opt/sofia-retention"
-
-# на сервере, в /opt/sofia-retention
-cp .env.example .env    # DEBUG=false, ALLOWED_HOSTS=sofia.registo.uz,localhost, свои секреты
-docker compose -f compose.prod.yml up -d --build
-docker compose -f compose.prod.yml exec web python manage.py seed_demo
-docker compose -f compose.prod.yml exec web python manage.py run_daily
-
-cp deploy/nginx.conf /etc/nginx/sites-available/sofia-demo
-ln -s /etc/nginx/sites-available/sofia-demo /etc/nginx/sites-enabled/
-nginx -t && systemctl reload nginx
-
-cp deploy/sofia-daily.service deploy/sofia-daily.timer /etc/systemd/system/
-systemctl daemon-reload && systemctl enable --now sofia-daily.timer
-```
-
-Бот с одним токеном может работать только в одном месте: после деплоя остановите локальный (`docker compose stop bot`).
-
-## Демо-ссылки
-
-- Дашборд: https://sofia.registo.uz (логин и пароль выдаются отдельно)
-- Бот: https://t.me/sofiaai_retention_bot
+1. **Оценка риска отписки** — каждый день каждому активному участнику ставится балл от 0 до 100 и называются понятные причины.
+2. **AI-дайджест перед продлением** — за 5 дней до продления: что человек сделал за месяц, как это связано с его целями из отчёта, какой следующий шаг.
+3. **Сценарии возврата** — при высоком риске человек получает мягкое сообщение с одним простым шагом. На кнопку «Хочу отменить» бот предлагает паузу на 2 недели вместо отмены.
+4. **Геймификация** — баллы, серии активных дней, этапы («До личного сайта осталось 3 урока»).
+5. **Дашборд для команды** — кто в риске и почему, какие сообщения сработали. Текст можно проверить перед отправкой.
+6. **Контрольная группа** — 15% участников не получают проактивных сообщений, чтобы эффект можно было измерить.
+7. **API** — для подключения к системе Sofia.
 
 ## Скриншоты
 
@@ -164,13 +50,102 @@ systemctl daemon-reload && systemctl enable --now sofia-daily.timer
 
 ![Участник](docs/screenshots/participant.png)
 
-**Эффективность**
+## Как считается риск
 
-![Эффективность](docs/screenshots/effectiveness.png)
+Модель основана на правилах, поэтому каждый балл можно объяснить:
+
+| Сигнал | Баллы |
+|---|---|
+| Не было активности больше 7 дней | +25 |
+| Не было активности больше 14 дней (дополнительно) | +40 |
+| Активность за 7 дней упала больше чем на 50% | +20 |
+| Отстаёт от программы обучения | +15 |
+| Нет сданных заданий 14 дней (тариф «Профессия») | +10 |
+| Не открывал свой AI-отчёт | +10 |
+| До продления меньше 7 дней | +10 |
+| Первый месяц подписки | +10 |
+
+Уровни: **0–34** — низкий, **35–64** — средний, **65+** — высокий. Максимум 100.
+
+## Архитектура
+
+```
+Система Sofia ──HTTP API──▶ Sofia Retention (Django + DRF) ──▶ PostgreSQL
+                              ├── scoring     — оценка риска и причины
+                              ├── LLM         — персональные сообщения (+ шаблоны на случай сбоя)
+                              ├── dashboard   — интерфейс для команды
+                              └── run_daily   — ежедневный расчёт и черновики сообщений
+                                     │
+                                     ▼
+                           Telegram-бот (aiogram 3) ──▶ участник
+                                     │
+                           нажатия кнопок → эффективность сообщений
+```
+
+Сообщения отправляет сотрудник из дашборда. С `AUTO_SEND=true` они уходят автоматически.
+
+**Стек:** Python 3.12 · Django 5 · DRF · aiogram 3 · PostgreSQL · LLM (Gemini / Claude / OpenAI, выбирается в `.env`) · Tailwind · Chart.js · Docker
+
+## Интеграция с Sofia
+
+Авторизация: `Authorization: Bearer <INGEST_TOKEN>`
+
+```bash
+export URL=https://sofia.registo.uz
+export TOKEN=значение_INGEST_TOKEN
+
+# Создать или обновить участника
+curl -X POST $URL/api/participants/ \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"external_id":"u123","name":"Анна","tariff":"profession","telegram_id":123456,"renewal_date":"2027-01-05"}'
+
+# Отправить события активности (до 500 за раз, повторный event_id игнорируется)
+curl -X POST $URL/api/events/ \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '[{"event_id":"e1","external_id":"u123","type":"lesson_completed","meta":{"lesson":1}}]'
+
+# Продление, отмена, пауза: renewed | cancelled | paused | resumed
+curl -X POST $URL/api/subscription-events/ \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"event_id":"s1","external_id":"u123","type":"renewed"}'
+
+# Получить риск участника
+curl $URL/api/participants/u123/risk/ -H "Authorization: Bearer $TOKEN"
+```
+
+Типы событий: `login`, `lesson_completed` (нужен `meta.lesson`), `homework_submitted`, `chat_message`, `report_opened`, `ai_assistant_used`, `client_test_created`.
+Оценка риска пересчитывается сразу после приёма.
+
+## Локальный запуск
+
+Нужен только Docker.
+
+```bash
+git clone https://github.com/coderAliuz/sofia-retention && cd sofia-retention
+cp .env.example .env    # заполните SECRET_KEY, пароли, LLM-ключ и токен бота
+docker compose up -d --build                          # дашборд и бот
+docker compose exec web python manage.py seed_demo    # 300 демо-участников
+docker compose exec web python manage.py run_daily    # риск и черновики сообщений
+docker compose run --rm web pytest                    # тесты
+```
+
+Дашборд: http://127.0.0.1:8010. Без LLM-ключа тексты берутся из шаблонов, без токена бот не запускается.
+
+Деплой на сервер: `docker compose -f compose.prod.yml up -d --build`, конфигурация Nginx и таймер ежедневного расчёта — в `deploy/`.
 
 ## Ограничения MVP
 
-- Продления в демо сгенерированы случайно и не зависят от сообщений: по ним нельзя судить об эффекте.
-- Прогноз оттока — оценка с условными коэффициентами (0.6 / 0.25 / 0.08), а не модель.
-- Нет реальных платежей, мобильного приложения и ML.
+- Продления и отмены в демо сгенерированы случайно и не зависят от сообщений: по ним нельзя судить об эффекте.
+- Прогноз оттока на дашборде — оценка с условными коэффициентами, а не модель.
 - Перед работой с реальными данными нужно решить вопрос о персональных данных: имя и выжимка из отчёта передаются LLM-провайдеру.
+
+## Что дальше
+
+- Подключить реальные данные Sofia и измерить эффект, сравнив группу с сообщениями и контрольную.
+- Обучить ML-модель на реальной истории отписок и сравнить её с правилами.
+- Встроить дайджест и этапы в мобильное приложение и персонального помощника в чатах.
+
+---
+
+**Автор:** Алишер Турдиев · [GitHub](https://github.com/coderAliuz) · [Telegram](https://t.me/coder_ali)
+Разработано в AI-first режиме с Claude Code.
