@@ -1,7 +1,11 @@
 from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth import login
+from django.contrib.auth import views as auth_views
+from django.contrib.auth.models import User
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -13,6 +17,31 @@ from . import queries
 
 PAGE_SIZE = 50
 EVENTS_SHOWN = 60
+
+
+def demo_account():
+    """The passwordless demo login, or None when it is not offered. Never a staff account."""
+    if not settings.DEMO_MODE or not settings.DEMO_USER:
+        return None
+    return User.objects.filter(
+        username=settings.DEMO_USER, is_active=True, is_staff=False, is_superuser=False
+    ).first()
+
+
+class LoginView(auth_views.LoginView):
+    template_name = "dashboard/login.html"
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(demo=demo_account() is not None, **kwargs)
+
+
+@require_POST
+def demo_login(request):
+    user = demo_account()
+    if user is None:
+        raise Http404
+    login(request, user)
+    return redirect("overview")
 
 
 @login_required

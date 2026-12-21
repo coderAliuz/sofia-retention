@@ -171,3 +171,19 @@ def test_demo_user(client, settings):
     call_command("ensure_demo_user")
     assert client.login(username="demo", password="secret-pass")
     assert not User.objects.get().is_staff
+
+
+def test_demo_button_logs_in(client, settings):
+    settings.DEMO_MODE, settings.DEMO_USER, settings.DEMO_PASSWORD = True, "demo", "secret-pass"
+    call_command("ensure_demo_user")
+    assert reverse("demo_login") in client.get(reverse("login")).content.decode()
+    assert client.post(reverse("demo_login")).url == reverse("overview")
+    assert client.get(reverse("overview")).status_code == 200
+
+
+@pytest.mark.parametrize("demo_mode, is_staff", [(False, False), (True, True)])
+def test_demo_button_is_refused(client, settings, demo_mode, is_staff):
+    settings.DEMO_MODE, settings.DEMO_USER = demo_mode, "demo"
+    User.objects.create_user("demo", is_staff=is_staff)
+    assert reverse("demo_login") not in client.get(reverse("login")).content.decode()
+    assert client.post(reverse("demo_login")).status_code == 404

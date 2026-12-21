@@ -148,7 +148,7 @@ systemctl daemon-reload && systemctl enable --now sofia-daily.timer
 ## Демо-ссылки
 
 - Дашборд: https://sofia.registo.uz (логин и пароль выдаются отдельно)
-- Бот: https://t.me/sofia_ai_robot
+- Бот: https://t.me/sofia_ai_demobot
 
 ## Скриншоты
 

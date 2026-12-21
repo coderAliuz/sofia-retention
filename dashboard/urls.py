@@ -11,10 +11,7 @@ urlpatterns = [
     path("nudges/<int:pk>/send/", views.send, name="send"),
     path("effectiveness/", views.effectiveness, name="effectiveness"),
     path("run/", views.run, name="run"),
-    path(
-        "login/",
-        auth_views.LoginView.as_view(template_name="dashboard/login.html"),
-        name="login",
-    ),
+    path("login/", views.LoginView.as_view(), name="login"),
+    path("login/demo/", views.demo_login, name="demo_login"),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
 ]
