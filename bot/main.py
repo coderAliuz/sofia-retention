@@ -11,10 +11,11 @@ async def run(token):
     from aiogram.types import BotCommand
 
     from bot.handlers import router
+    from bot.network import make_session
 
     dispatcher = Dispatcher()
     dispatcher.include_router(router)
-    bot = Bot(token)
+    bot = Bot(token, session=make_session())
     await bot.set_my_commands(
         [
             BotCommand(command="start", description="Выбрать персонажа"),

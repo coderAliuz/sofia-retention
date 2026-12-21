@@ -1,6 +1,8 @@
 """Delivery of a nudge: Telegram Bot API, or simulation for synthetic participants."""
 import json
 import logging
+import time
+import urllib.error
 import urllib.request
 
 from django.conf import settings
@@ -20,6 +22,7 @@ BUTTONS = [
 PAUSE_BUTTONS = [("Поставить на паузу", "pause"), ("Всё равно отменить", "confirm_cancel")]
 SENDABLE = (Nudge.Status.DRAFT, Nudge.Status.FAILED)
 TIMEOUT_SECONDS = 10
+ATTEMPTS = 3
 
 
 def keyboard(nudge):
@@ -39,9 +42,22 @@ def _post_to_telegram(chat_id, text, reply_markup):
         ).encode(),
         headers={"Content-Type": "application/json"},
     )
-    with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
+    with _open(request) as response:
         if not json.load(response).get("ok"):
             raise RuntimeError("Telegram rejected the message")
+
+
+def _open(request):
+    """Retry failures that happen before the request is delivered (flaky Docker networking)."""
+    for attempt in range(1, ATTEMPTS + 1):
+        try:
+            return urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS)
+        except urllib.error.HTTPError:
+            raise  # Telegram answered
+        except urllib.error.URLError:
+            if attempt == ATTEMPTS:
+                raise
+            time.sleep(1)
 
 
 def can_send(nudge):

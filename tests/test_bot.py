@@ -1,4 +1,5 @@
 import asyncio
+import socket
 from types import SimpleNamespace
 
 import pytest
@@ -121,3 +122,38 @@ def test_handlers_answer():
     asyncio.run(scenario())
     assert len(sent[0][1].inline_keyboard) == 3
     assert sent[1][0] == botflow.NEED_START
+
+
+@pytest.mark.parametrize(
+    "message, calls_expected",
+    [("ClientConnectorError: no route", 2), ("Request timeout error", 1)],
+)
+def test_only_failed_connects_are_retried(monkeypatch, message, calls_expected):
+    from aiogram.exceptions import TelegramNetworkError
+
+    from bot import network
+
+    monkeypatch.setattr(network, "PAUSE_SECONDS", 0)
+    calls = []
+
+    async def make_request(bot, method):
+        calls.append(1)
+        if len(calls) == 1:
+            raise TelegramNetworkError(method=None, message=message)
+        return "sent"
+
+    async def scenario():
+        return await network.retry_connect(make_request, None, None)
+
+    if calls_expected == 1:
+        with pytest.raises(TelegramNetworkError):
+            asyncio.run(scenario())
+    else:
+        assert asyncio.run(scenario()) == "sent"
+    assert len(calls) == calls_expected
+
+
+def test_session_uses_ipv4():
+    from bot.network import make_session
+
+    assert make_session()._connector_init["family"] == socket.AF_INET
