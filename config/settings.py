@@ -83,3 +83,13 @@ TELEGRAM_BOT_TOKEN = env("TELEGRAM_BOT_TOKEN", default="")
 AUTO_SEND = env.bool("AUTO_SEND", default=False)
 # Assumed share of each risk level that will not renew; used for the churn estimate.
 CHURN_WEIGHTS = {"high": 0.6, "medium": 0.25, "low": 0.08}
+
+# Integration API
+INGEST_TOKEN = env("INGEST_TOKEN", default="")
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": ["retention.api.auth.IngestTokenAuthentication"],
+    "DEFAULT_PERMISSION_CLASSES": [],
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+    "UNAUTHENTICATED_USER": None,
+}
