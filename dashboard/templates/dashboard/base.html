@@ -40,5 +40,46 @@
       <p class="text-xs text-slate-500">Последний расчёт {{ last_run.finished_at|date:"d.m H:i" }}: {{ last_run.summary }}</p>
     {% endif %}
   </main>
+  <script>
+    // Forms marked with data-busy are sent in the background: a status text is shown next to
+    // the button and only the page content is replaced, without a reload.
+    document.addEventListener("submit", async (event) => {
+      const form = event.target;
+      const button = form.querySelector("button[data-busy]");
+      if (!button) return;
+      event.preventDefault();
+      if (button.disabled) return;
+      button.disabled = true;
+      button.classList.add("opacity-60", "cursor-wait");
+      const status = document.createElement("span");
+      status.className = "ml-2 animate-pulse text-sm text-slate-500";
+      status.setAttribute("role", "status");
+      status.textContent = button.dataset.busy;
+      form.querySelector("[role=status]")?.remove();
+      button.after(status);
+      try {
+        const response = await fetch(form.action, { method: "POST", body: new FormData(form) });
+        if (!response.ok) throw new Error(response.status);
+        const page = new DOMParser().parseFromString(await response.text(), "text/html");
+        const main = page.querySelector("main");
+        if (!main || new URL(response.url).pathname.startsWith("/login")) {
+          location.assign(response.url);
+          return;
+        }
+        document.querySelector("main").replaceWith(main);
+        document.title = page.title;
+        if (response.url !== location.href) {
+          history.pushState(null, "", response.url);
+          scrollTo(0, 0);
+        }
+      } catch {
+        status.classList.remove("animate-pulse");
+        status.textContent = "Не получилось. Обновите страницу и попробуйте снова.";
+        button.disabled = false;
+        button.classList.remove("opacity-60", "cursor-wait");
+      }
+    });
+    window.addEventListener("popstate", () => location.reload());
+  </script>
 </body>
 </html>

@@ -26,7 +26,7 @@
         <td class="p-3">
           {% if not score.participant.is_holdout %}
           <form method="post" action="{% url 'generate' score.participant.pk %}">{% csrf_token %}
-            <button class="whitespace-nowrap rounded border border-slate-300 px-2 py-1 text-xs">Сгенерировать сообщение</button>
+            <button class="whitespace-nowrap rounded border border-slate-300 px-2 py-1 text-xs" data-busy="AI пишет сообщение…">Сгенерировать сообщение</button>
           </form>
           {% endif %}
         </td>

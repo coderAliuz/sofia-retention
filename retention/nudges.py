@@ -158,7 +158,7 @@ def pause_offer(participant, writer=None):
 
 
 def create_manual(participant, writer=None):
-    """The dashboard button: (draft, "") or (None, reason it is not allowed)."""
+    """The dashboard button: (draft, notice). The draft is None when none is allowed."""
     today = local_date(timezone.now())
     with transaction.atomic():
         participant = _locked(participant)
@@ -168,7 +168,7 @@ def create_manual(participant, writer=None):
             return None, "Участник в контрольной группе, сообщения не отправляются"
         own = participant.nudges.all()
         if draft := own.filter(status=Nudge.Status.DRAFT).exclude(kind=Kind.PAUSE_OFFER).first():
-            return draft, ""
+            return draft, "Есть неотправленный черновик, сначала отправьте его"
         days_left = (participant.renewal_date - today).days
         digest_done = own.filter(kind=Kind.DIGEST, cycle=participant.renewal_date).exists()
         kind = Kind.DIGEST if 0 <= days_left <= DIGEST_DAYS_BEFORE and not digest_done else Kind.WINBACK

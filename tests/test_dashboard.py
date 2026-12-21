@@ -71,7 +71,8 @@ def test_overview_numbers(seeded):
 def test_generate_then_send(viewer, seeded):
     url = reverse("generate", args=[anna().pk])
     viewer.post(url)
-    viewer.post(url)
+    again = viewer.post(url, follow=True)
+    assert "Есть неотправленный черновик" in again.content.decode()
     nudge = Nudge.objects.get()  # the second click shows the same draft
     assert (nudge.kind, nudge.status) == ("winback", "draft")
     assert nudge.text in viewer.get(reverse("participant", args=[anna().pk])).content.decode()
