@@ -10,6 +10,8 @@ from .models import LLMUsage
 logger = logging.getLogger(__name__)
 
 DEFAULT_ANTHROPIC_MODEL = "claude-opus-5-5"
+# Only these accept server-side refusal fallbacks; other models reject the parameter.
+FALLBACK_MODELS = ("claude-fable-", "claude-opus-5", "claude-sonnet-5-5")
 MAX_TOKENS = 4000  # includes thinking tokens
 TIMEOUT_SECONDS = 30
 # Stop calling a broken provider instead of waiting for it hundreds of times.
@@ -28,15 +30,17 @@ class AnthropicProvider:
         self.client = anthropic.Anthropic(api_key=api_key, timeout=TIMEOUT_SECONDS, max_retries=1)
 
     def complete(self, system, prompt):
+        extra = {}
+        if self.model.startswith(FALLBACK_MODELS):
+            # A declined request is retried server-side on another model.
+            extra = {"betas": ["server-side-fallback-2026-07-01"], "fallbacks": "default"}
         response = self.client.beta.messages.create(
             model=self.model,
             max_tokens=MAX_TOKENS,
             system=system,
             messages=[{"role": "user", "content": prompt}],
             output_config={"effort": "low"},
-            # A declined request is retried server-side on another model.
-            betas=["server-side-fallback-2026-07-01"],
-            fallbacks="default",
+            **extra,
         )
         if response.stop_reason != "end_turn":
             raise LLMError(f"unexpected stop reason: {response.stop_reason}")

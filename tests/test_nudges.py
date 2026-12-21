@@ -155,8 +155,16 @@ def test_templates_fit_their_limits(kind):
     assert len(prompts.fallback_text(kind, context)) <= prompts.LIMITS[kind]
 
 
-@pytest.mark.parametrize("stop_reason", ["end_turn", "refusal", "max_tokens"])
-def test_anthropic_provider(stop_reason):
+@pytest.mark.parametrize(
+    "model, stop_reason, has_fallbacks",
+    [
+        ("", "end_turn", True),
+        ("", "refusal", True),
+        ("", "max_tokens", True),
+        ("claude-haiku-5-5", "end_turn", False),
+    ],
+)
+def test_anthropic_provider(model, stop_reason, has_fallbacks):
     seen = {}
 
     def create(**kwargs):
@@ -169,11 +177,12 @@ def test_anthropic_provider(stop_reason):
             ],
         )
 
-    provider = llm.AnthropicProvider("test-key", "")
+    provider = llm.AnthropicProvider("test-key", model)
     provider.client = SimpleNamespace(beta=SimpleNamespace(messages=SimpleNamespace(create=create)))
     if stop_reason == "end_turn":
         assert provider.complete("s", "p") == "Привет"
     else:
         with pytest.raises(llm.LLMError):
             provider.complete("s", "p")
-    assert seen["model"] == "claude-opus-5-5"
+    assert seen["model"] == (model or "claude-opus-5-5")
+    assert ("fallbacks" in seen) is has_fallbacks
