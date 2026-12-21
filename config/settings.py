@@ -63,3 +63,5 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # Share of participants kept as a control group (no proactive messages).
 HOLDOUT_SHARE = env.float("HOLDOUT_SHARE", default=0.15)
+# Synthetic participants keep generating activity on every daily run.
+DEMO_MODE = env.bool("DEMO_MODE", default=False)

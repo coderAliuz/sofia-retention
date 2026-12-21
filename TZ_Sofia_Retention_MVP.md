@@ -48,7 +48,8 @@ Participant
   id, external_id (Sofia'dagi ID), name, telegram_id (nullable), tariff (profession|self),
   joined_at, subscription_month (1,2,3…), renewal_date, status (active|paused|churned),
   paused_until (date, nullable), is_holdout (bool: nazorat guruhi),
-  report_summary (TEXT: kuchli tomonlar, maqsadlar — AI-hisobotdan qisqa mazmun)
+  report_summary (TEXT: kuchli tomonlar, maqsadlar — AI-hisobotdan qisqa mazmun),
+  simulated_until (faqat sintetik qatnashchilar: demo hodisalari yaratilgan oxirgi kun)
 
 ActivityEvent
   event_id (unique: dublikatdan himoya), participant, type, created_at, meta (JSON)

@@ -36,6 +36,8 @@ class Participant(models.Model):
     paused_until = models.DateField("Пауза до", null=True, blank=True)
     is_holdout = models.BooleanField("Контрольная группа", default=draw_holdout)
     report_summary = models.TextField("Выжимка из AI-отчёта", blank=True)
+    # Set only for synthetic participants: the last day filled with demo events.
+    simulated_until = models.DateField(null=True, blank=True, editable=False)
 
     class Meta:
         verbose_name = "участник"

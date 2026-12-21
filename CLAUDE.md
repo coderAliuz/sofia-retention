@@ -37,4 +37,9 @@ docker compose logs -f web
 docker compose down
 ```
 
-`seed_demo`, `run_daily` va bot keyingi bosqichlarda qo'shiladi.
+```powershell
+docker compose exec web python manage.py seed_demo   # sintetik ma'lumotlarni qaytadan yaratadi
+docker compose exec web python manage.py run_daily
+```
+
+Bot keyingi bosqichlarda qo'shiladi.
