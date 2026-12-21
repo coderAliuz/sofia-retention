@@ -42,4 +42,4 @@ docker compose exec web python manage.py seed_demo   # sintetik ma'lumotlarni qa
 docker compose exec web python manage.py run_daily
 ```
 
-Bot keyingi bosqichlarda qo'shiladi.
+Bot `bot` servisida ishlaydi (`docker compose logs -f bot`); `.env` dagi token o'zgarsa `docker compose up -d`.

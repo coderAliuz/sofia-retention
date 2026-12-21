@@ -27,5 +27,19 @@ services:
       db:
         condition: service_healthy
 
+  bot:
+    build: .
+    command: python -m bot.main
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-sofia}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-sofia}
+    volumes:
+      - .:/app
+    depends_on:
+      db:
+        condition: service_healthy
+    # Exits cleanly when no token is set, so it is restarted only after a crash.
+    restart: on-failure
+
 volumes:
   pgdata:
