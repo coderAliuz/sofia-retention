@@ -1,0 +1,10 @@
+# /etc/systemd/system/sofia-daily.timer
+[Unit]
+Description=Run the Sofia Retention calculation every day at 10:00 Moscow time
+
+[Timer]
+OnCalendar=*-*-* 10:00:00 Europe/Moscow
+Persistent=true
+
+[Install]
+WantedBy=timers.target

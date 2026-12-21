@@ -35,6 +35,7 @@ docker compose run --rm web python manage.py makemigrations
 docker compose run --rm web python manage.py createsuperuser
 docker compose logs -f web
 docker compose down
+docker compose -f compose.prod.yml up -d --build    # production (VPS)
 ```
 
 ```powershell

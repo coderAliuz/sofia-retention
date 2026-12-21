@@ -1,0 +1,10 @@
+# /etc/systemd/system/sofia-daily.service
+[Unit]
+Description=Sofia Retention daily calculation
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/sofia-retention
+ExecStart=/usr/bin/docker compose -f compose.prod.yml run --rm web python manage.py run_daily

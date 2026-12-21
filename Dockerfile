@@ -7,6 +7,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
+RUN SECRET_KEY=build-only python manage.py collectstatic --noinput
 RUN useradd --create-home app && chown -R app /app
 USER app
 
