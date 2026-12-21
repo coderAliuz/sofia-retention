@@ -7,4 +7,4 @@ After=docker.service
 [Service]
 Type=oneshot
 WorkingDirectory=/opt/sofia-retention
-ExecStart=/usr/bin/docker compose -f compose.prod.yml run --rm web python manage.py run_daily
+ExecStart=/usr/bin/docker compose -f compose.prod.yml exec -T web python manage.py run_daily

@@ -123,23 +123,32 @@ docker compose run --rm web pytest
 
 ## Деплой (VPS)
 
+Сервер за Cloudflare, TLS — Cloudflare Origin Certificate для `*.registo.uz`.
+
 ```bash
-git clone <репозиторий> /opt/sofia-retention && cd /opt/sofia-retention
-cp .env.example .env    # DEBUG=false, ALLOWED_HOSTS=sofia-demo.registo.uz, свои секреты
+# с рабочей машины: передать текущий коммит на сервер
+git archive HEAD | ssh <сервер> "mkdir -p /opt/sofia-retention && tar -x -C /opt/sofia-retention"
+
+# на сервере, в /opt/sofia-retention
+cp .env.example .env    # DEBUG=false, ALLOWED_HOSTS=sofia.registo.uz,localhost, свои секреты
 docker compose -f compose.prod.yml up -d --build
 docker compose -f compose.prod.yml exec web python manage.py seed_demo
+docker compose -f compose.prod.yml exec web python manage.py run_daily
 
-sudo cp deploy/nginx.conf /etc/nginx/sites-available/sofia-demo
-sudo ln -s /etc/nginx/sites-available/sofia-demo /etc/nginx/sites-enabled/
-sudo certbot --nginx -d sofia-demo.registo.uz
+cp deploy/nginx.conf /etc/nginx/sites-available/sofia-demo
+ln -s /etc/nginx/sites-available/sofia-demo /etc/nginx/sites-enabled/
+nginx -t && systemctl reload nginx
 
-sudo cp deploy/sofia-daily.service deploy/sofia-daily.timer /etc/systemd/system/
-sudo systemctl daemon-reload && sudo systemctl enable --now sofia-daily.timer
+cp deploy/sofia-daily.service deploy/sofia-daily.timer /etc/systemd/system/
+systemctl daemon-reload && systemctl enable --now sofia-daily.timer
 ```
+
+Бот с одним токеном может работать только в одном месте: после деплоя остановите локальный (`docker compose stop bot`).
 
 ## Демо-ссылки
 
-Пока не опубликованы: сервис ещё не развёрнут на сервере.
+- Дашборд: https://sofia.registo.uz (логин и пароль выдаются отдельно)
+- Бот: https://t.me/sofia_ai_robot
 
 ## Скриншоты
 
