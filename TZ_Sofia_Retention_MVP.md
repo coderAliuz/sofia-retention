@@ -36,7 +36,7 @@ Demo **sintetik ma'lumotlarda** ishlaydi. Haqiqiy shaxsiy ma'lumotlar ishlatilma
 - **aiogram 3** (Telegram-bot, polling rejimida)
 - PostgreSQL (lokalda ham, prod'da ham Docker orqali)
 - Ishga tushirish: **Docker Compose** (`db`, `web`, keyinroq `bot` va rejalashtiruvchi)
-- LLM: provayder abstraksiyasi orqali — `LLM_PROVIDER=anthropic|openai`, kalit `.env` faylda
+- LLM: provayder abstraksiyasi orqali — `LLM_PROVIDER=anthropic|openai|gemini`, kalit `.env` faylda
 - Dashboard: Django templates + Tailwind (CDN) + Chart.js (CDN)
 - Rejalashtiruvchi: `manage.py run_daily` buyrug'i (prod'da systemd timer orqali) + dashboarddagi "Запустить расчёт" tugmasi
 - Konfiguratsiya: `django-environ`, `.env.example`

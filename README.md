@@ -22,7 +22,7 @@
 Sofia ──HTTP API──► web (Django + DRF) ──► PostgreSQL ◄── bot (aiogram, polling)
                      │  дашборд                                  │
                      └─ run_daily (кнопка или systemd timer)     └─► Telegram
-                             └─► LLM (Anthropic или OpenAI), при ошибке — шаблон
+                             └─► LLM (Anthropic, OpenAI или Gemini), при ошибке — шаблон
 ```
 
 | Каталог | Что внутри |

@@ -192,3 +192,25 @@ def test_digest_template_does_not_praise_an_empty_month():
     make(renewal_in=3)
     (nudge,) = nudges.generate_due()
     assert "— 0" not in nudge.text and "пауза" in nudge.text
+
+
+@pytest.mark.parametrize("finish_reason", ["STOP", "MAX_TOKENS", None])
+def test_gemini_provider(finish_reason):
+    from google.genai import types
+
+    candidates = [types.Candidate(finish_reason=finish_reason)] if finish_reason else []
+    seen = {}
+
+    def generate_content(**kwargs):
+        seen.update(kwargs)
+        return SimpleNamespace(candidates=candidates, text="Привет")
+
+    provider = llm.GeminiProvider("test-key", "some-model")
+    provider.client = SimpleNamespace(models=SimpleNamespace(generate_content=generate_content))
+    if finish_reason == "STOP":
+        assert provider.complete("s", "p") == "Привет"
+    else:
+        with pytest.raises(llm.LLMError):
+            provider.complete("s", "p")
+    types.GenerateContentConfig.model_validate(seen["config"])
+    assert seen["model"] == "some-model"

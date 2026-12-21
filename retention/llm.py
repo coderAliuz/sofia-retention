@@ -71,7 +71,34 @@ class OpenAIProvider:
         return choice.message.content or ""
 
 
-PROVIDERS = {"anthropic": AnthropicProvider, "openai": OpenAIProvider}
+class GeminiProvider:
+    def __init__(self, api_key, model):
+        from google import genai
+
+        if not model:
+            raise LLMError("LLM_MODEL is required for the gemini provider")
+        self.model = model
+        # The timeout of this SDK is in milliseconds.
+        self.client = genai.Client(api_key=api_key, http_options={"timeout": TIMEOUT_SECONDS * 1000})
+
+    def complete(self, system, prompt):
+        response = self.client.models.generate_content(
+            model=self.model,
+            contents=prompt,
+            config={"system_instruction": system, "max_output_tokens": MAX_TOKENS},
+        )
+        candidates = response.candidates or []
+        reason = candidates[0].finish_reason if candidates else None
+        if reason != "STOP":
+            raise LLMError(f"unexpected finish reason: {reason}")
+        return response.text or ""
+
+
+PROVIDERS = {
+    "anthropic": AnthropicProvider,
+    "openai": OpenAIProvider,
+    "gemini": GeminiProvider,
+}
 
 
 def _reserve_request():
